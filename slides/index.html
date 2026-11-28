@@ -146,6 +146,15 @@
   .timeline li.hot { border-top-color: var(--gold); }
   .timeline li.hot b { color: var(--gold); }
   @media (max-width: 860px) { .timeline { grid-template-columns: 1fr 1fr; } }
+  .getcode { display: grid; grid-template-columns: auto 1fr; gap: clamp(1rem, 4vw, 3rem); align-items: center; }
+  .qr { margin: 0; text-align: center; position: relative; z-index: 6; }
+  .qr img { width: clamp(180px, 26vw, 340px); height: auto; border-radius: 18px; border: 6px solid var(--gold); background: #fff; display: block; }
+  .qr figcaption { margin-top: .5rem; color: var(--gold); font-weight: 700; font-size: clamp(1rem, 1.5vw, 1.25rem); }
+  .getcode-steps h3 { margin-top: .9rem; }
+  .getcode-steps p { margin: .5rem 0; }
+  .repo-link { font-size: clamp(1.1rem, 2.2vw, 1.8rem); font-weight: 800; margin: 0 0 .4rem !important; }
+  .repo-link a { color: var(--gold); text-decoration: none; border-bottom: 3px solid var(--gold); word-break: break-all; }
+  @media (max-width: 860px) { .getcode { grid-template-columns: 1fr; justify-items: center; } }
   .choice { text-align: left; color: var(--ink); border: 2px solid var(--line); background: var(--panel); border-radius: var(--radius); padding: 1rem 1.2rem; font-weight: 500; }
   .choice:hover { border-color: var(--gold); background: var(--panel); }
   .choice.right { border-color: var(--green); box-shadow: 0 0 0 3px var(--green) inset; }
@@ -220,6 +229,27 @@
   <h1>The <span>Agent-Ready</span> Web</h1>
   <p class="muted" style="font-size:clamp(1.1rem,2vw,1.6rem);margin:0">Architecting applications for <b class="gold">WebMCP</b>, Santa's Workshop edition</p>
   <p class="muted">Press <kbd>→</kbd> to begin · <kbd>O</kbd> overview · <kbd>S</kbd> snow</p>
+</section>
+
+<!-- 2 · Get the code -->
+<section class="slide" data-title="Get the code">
+  <p class="kicker">📦 Before we start</p>
+  <h2>Get the code</h2>
+  <div class="getcode">
+    <figure class="qr">
+      <img src="repo-qr.svg" alt="QR code for github.com/pattyneta/devfest-ireland-26" width="300" height="300">
+      <figcaption>Scan me 📱</figcaption>
+    </figure>
+    <div class="getcode-steps">
+      <p class="repo-link"><a href="https://github.com/pattyneta/devfest-ireland-26" target="_blank" rel="noopener">github.com/pattyneta/devfest-ireland-26</a></p>
+      <h3>1 · Clone the repo</h3>
+      <div class="copy-wrap"><pre class="code">git clone https://github.com/pattyneta/devfest-ireland-26.git</pre><button class="copy">Copy</button></div>
+      <h3>2 · Go into the folder</h3>
+      <div class="copy-wrap"><pre class="code">cd devfest-ireland-26</pre><button class="copy">Copy</button></div>
+      <p class="muted">No git? <a href="https://github.com/pattyneta/devfest-ireland-26/archive/refs/heads/main.zip">Download the ZIP</a> and unzip it.</p>
+      <p class="muted">You only need <b>Node</b> and <b>Chrome</b>. No <code>npm install</code>.</p>
+    </div>
+  </div>
 </section>
 
 <!-- 2 · The brief -->
