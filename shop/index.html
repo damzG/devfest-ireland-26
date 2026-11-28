@@ -52,7 +52,10 @@
          add  toolname="..."  and  tooldescription="..."  to the <form>,
          and  toolparamdescription="..."  to any input that needs explaining.
          Leave out toolautosubmit: a child should press "Send" themselves. -->
-    <form id="letter-form">
+    <form id="letter-form" toolname="send-letter-to-santa"
+  tooldescription="Fill in a child's Christmas letter
+    to Daidí na Nollag (Santa). The child reviews it
+    and presses Send.">
       <label>Your name <input name="childName" required maxlength="40"></label>
       <label>Your age <input name="age" type="number" min="1" max="17" required></label>
       <label>Your county
@@ -68,7 +71,8 @@
         </select>
       </label>
       <label class="wide">What would you love for Christmas?
-        <textarea name="wish" rows="3" required maxlength="300"></textarea>
+        <textarea name="wish" rows="3" required maxlength="300" toolparamdescription="What the child would like
+      for Christmas, in their own words."></textarea>
       </label>
       <button type="submit" class="primary">Send up the chimney 🔥</button>
     </form>
