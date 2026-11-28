@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Agent-Ready Web · Santa's Workshop</title>
+<style>
+  :root {
+    --bg: #062f22;
+    --bg-2: #0a4431;
+    --panel: #0e5139;
+    --ink: #fdf8ec;
+    --muted: #b9d3c6;
+    --gold: #f2c14e;
+    --red: #e0364f;
+    --red-deep: #c8102e;
+    --green: #3ccf91;
+    --line: rgb(255 255 255 / 0.14);
+    --code-bg: #04241a;
+    --radius: 18px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
+  body { background: radial-gradient(1200px 700px at 80% -10%, #0f6b4a 0%, transparent 60%), radial-gradient(900px 600px at -10% 110%, #3b0d17 0%, transparent 60%), var(--bg); }
+  a { color: var(--gold); }
+  code, pre, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+
+  /* ---------- Deck ---------- */
+  .deck { position: relative; height: 100%; }
+  .slide {
+    position: absolute; inset: 0; padding: clamp(24px, 5vh, 64px) clamp(16px, 6vw, 96px) 90px;
+    display: flex; flex-direction: column; justify-content: center; gap: 1.2rem;
+    opacity: 0; visibility: hidden; transform: translateX(40px); transition: opacity .35s, transform .35s, visibility .35s;
+    overflow-y: auto;
+  }
+  .slide.active { opacity: 1; visibility: visible; transform: none; }
+  .slide.past { transform: translateX(-40px); }
+  .slide > * { max-width: 1200px; width: 100%; margin-left: auto; margin-right: auto; }
+  h1 { font-size: clamp(2.2rem, 5.6vw, 4.6rem); line-height: 1.02; margin: 0; letter-spacing: -0.03em; }
+  h2 { font-size: clamp(1.7rem, 3.6vw, 3rem); margin: 0; letter-spacing: -0.02em; line-height: 1.1; }
+  h3 { font-size: clamp(1.1rem, 1.8vw, 1.45rem); margin: 0 0 .4rem; color: var(--gold); }
+  p, li { font-size: clamp(1rem, 1.6vw, 1.35rem); line-height: 1.45; }
+  .kicker { color: var(--gold); text-transform: uppercase; letter-spacing: .14em; font-weight: 700; font-size: clamp(.8rem, 1.1vw, 1rem); margin: 0; }
+  .muted { color: var(--muted); }
+  .big-emoji { font-size: clamp(3rem, 8vw, 6rem); line-height: 1; }
+  .gold { color: var(--gold); } .red { color: var(--red); } .green { color: var(--green); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+  @media (max-width: 860px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem 1.25rem; }
+  .card p, .card li { font-size: clamp(.95rem, 1.3vw, 1.12rem); margin: .3rem 0; }
+  .card ul { padding-left: 1.2rem; margin: .3rem 0; }
+
+  button, .btn {
+    font: inherit; font-weight: 700; cursor: pointer; border-radius: 999px; padding: .55rem 1.1rem;
+    border: 2px solid var(--gold); background: transparent; color: var(--gold); transition: background .15s, transform .1s;
+  }
+  button:hover { background: rgb(242 193 78 / .14); }
+  button:active { transform: scale(.97); }
+  button.solid { background: var(--gold); color: #1d2a24; }
+  button.red { border-color: var(--red); color: #fff; background: var(--red-deep); }
+  button[aria-pressed="true"] { background: var(--gold); color: #1d2a24; }
+  .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+
+  /* ---------- Code ---------- */
+  pre.code {
+    background: var(--code-bg); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.2rem; margin: 0;
+    font-size: clamp(.78rem, 1.22vw, 1.05rem); line-height: 1.55; overflow: auto; white-space: pre; color: #e6f4ec;
+  }
+  .hl-c { color: #7f9e90; font-style: italic; }
+  .hl-s { color: #ffd479; }
+  .hl-k { color: #ff8fa3; }
+  .hl-n { color: #9fd8ff; }
+  .hl-t { color: #8fe3b5; }
+  .hl-a { color: #c8b6ff; }
+  .hl-tool { color: #1d2a24; background: var(--gold); border-radius: 4px; padding: 0 .15em; }
+  .copy-wrap { position: relative; }
+  .copy { position: absolute; top: .5rem; right: .5rem; font-size: .75rem; padding: .25rem .7rem; }
+
+  /* ---------- Chrome (progress, nav) ---------- */
+  .progress { position: fixed; left: 0; top: 0; height: 5px; background: linear-gradient(90deg, var(--red), var(--gold), var(--green)); transition: width .35s; z-index: 10; }
+  .hud { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: .8rem; padding: .6rem clamp(16px, 3vw, 32px); z-index: 10; font-size: .9rem; color: var(--muted); background: linear-gradient(transparent, rgb(4 36 26 / .9)); }
+  .hud button { padding: .3rem .8rem; font-size: .85rem; }
+  .hud .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---------- Snow ---------- */
+  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+
+  /* ---------- Slide-specific ---------- */
+  .ticon { width: 64px; height: 64px; object-fit: contain; vertical-align: middle; }
+  .ticon.inline { width: 1.6em; height: 1.6em; }
+  .icon-row { display: flex; justify-content: center; gap: clamp(.3rem, 1.5vw, 1.2rem); flex-wrap: wrap; }
+  .icon-row .ticon { width: clamp(56px, 9vw, 120px); height: clamp(56px, 9vw, 120px); filter: drop-shadow(0 6px 14px rgb(0 0 0 / .35)); animation: bob 3s ease-in-out infinite; }
+  .icon-row .ticon:nth-child(2n) { animation-delay: -1.5s; }
+  @keyframes bob { 50% { transform: translateY(-8px) rotate(-3deg); } }
+  .motto { text-align: center; font-size: clamp(1.1rem, 2vw, 1.6rem); margin: .2rem auto 0; padding: .8rem 1.2rem; border: 2px dashed var(--gold); border-radius: var(--radius); }
+  .motto b { color: var(--gold); }
+  .greetings { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1.2rem; margin: 0; font-weight: 800; font-size: clamp(1.4rem, 3.2vw, 2.6rem); letter-spacing: -0.01em; }
+  .greetings span:nth-child(1) { color: var(--green); }
+  .greetings span:nth-child(2) { color: var(--gold); }
+  .greetings span:nth-child(3) { color: var(--red); }
+  .greetings span + span::before { content: "·"; color: var(--muted); margin-right: 1.2rem; font-weight: 400; }
+  .title-slide { text-align: center; align-items: center; }
+  .title-slide h1 span { color: var(--gold); }
+  .title-slide .pill { width: auto; }
+  .pill { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: .3rem .9rem; font-size: clamp(.85rem, 1.2vw, 1rem); color: var(--muted); }
+
+  .agenda { list-style: none; padding: 0; margin: 0; display: grid; gap: .45rem; }
+  .agenda li { display: block; padding: .55rem 1rem; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-size: clamp(.95rem, 1.4vw, 1.2rem); }
+
+  .vision-stage { position: relative; min-height: 290px; background: #fffaf0; color: #1d2a24; border-radius: var(--radius); padding: 1.2rem; overflow: hidden; }
+  .toy-mock { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; transition: filter .3s; }
+  .toy-mock div { border: 1px solid #e6dfcf; border-radius: 12px; padding: .7rem; background: #fff; }
+  .toy-mock b { display: block; } .toy-mock .ticon { width: 56px; height: 56px; }
+  .toy-mock i { display: inline-block; margin-top: .4rem; font-style: normal; border: 1px solid #0b6e4f; color: #08513a; border-radius: 999px; padding: .1rem .6rem; font-size: .85rem; }
+  .vision-overlay { position: absolute; inset: 0; display: none; padding: 1rem; }
+  .vision-stage[data-mode="screenshot"] .toy-mock { filter: blur(2.5px) saturate(.6); }
+  .vision-stage[data-mode="screenshot"] .ov-shot { display: block; background-image: linear-gradient(rgb(200 16 46 / .25) 1px, transparent 1px), linear-gradient(90deg, rgb(200 16 46 / .25) 1px, transparent 1px); background-size: 40px 40px; }
+  .vision-stage[data-mode="webmcp"] .toy-mock { opacity: .12; }
+  .vision-stage[data-mode="webmcp"] .ov-mcp { display: block; }
+  .bubble { background: #1d2a24; color: #fdf8ec; border-radius: 14px; padding: .7rem 1rem; max-width: 520px; font-size: clamp(.85rem, 1.2vw, 1.05rem); box-shadow: 0 8px 24px rgb(0 0 0 / .3); }
+  .ov-shot .bubble { position: absolute; right: 1rem; bottom: 1rem; }
+  .crosshair { position: absolute; left: 61%; top: 62%; font-size: 2rem; animation: wander 2.4s ease-in-out infinite; }
+  @keyframes wander { 25% { transform: translate(-60px, 20px); } 50% { transform: translate(30px, -30px); } 75% { transform: translate(-20px, -10px); } }
+  .ov-mcp pre { font-size: clamp(.75rem, 1.05vw, .95rem); }
+
+  .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: .6rem; align-items: stretch; }
+  .flow .node { background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); padding: 1rem; text-align: center; transition: border-color .3s, box-shadow .3s, transform .3s; }
+  .flow .node .big-emoji { font-size: clamp(2rem, 4vw, 3.2rem); }
+  .flow .node.lit { border-color: var(--gold); box-shadow: 0 0 30px rgb(242 193 78 / .35); transform: translateY(-4px); }
+  .flow .arrow { align-self: center; font-size: 2rem; color: var(--muted); }
+  .flow-log { min-height: 3.2rem; font-size: clamp(1rem, 1.5vw, 1.3rem); }
+  @media (max-width: 860px) { .flow { grid-template-columns: 1fr; } .flow .arrow { transform: rotate(90deg); justify-self: center; } }
+
+  .api-move { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: .8rem 1.1rem; }
+  .api-move-title { margin: 0 0 .5rem; font-weight: 700; color: var(--gold); font-size: clamp(.95rem, 1.3vw, 1.1rem); }
+  .api-move-note { margin: .5rem 0 0; font-size: clamp(.85rem, 1.1vw, 1rem); }
+  .timeline { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; }
+  .timeline li { border-top: 3px solid var(--line); padding-top: .4rem; font-size: clamp(.8rem, 1.05vw, .98rem); line-height: 1.35; }
+  .timeline li b { display: block; color: var(--ink); }
+  .timeline li span { color: var(--muted); }
+  .timeline li.hot { border-top-color: var(--gold); }
+  .timeline li.hot b { color: var(--gold); }
+  @media (max-width: 860px) { .timeline { grid-template-columns: 1fr 1fr; } }
+  .choice { text-align: left; color: var(--ink); border: 2px solid var(--line); background: var(--panel); border-radius: var(--radius); padding: 1rem 1.2rem; font-weight: 500; }
+  .choice:hover { border-color: var(--gold); background: var(--panel); }
+  .choice.right { border-color: var(--green); box-shadow: 0 0 0 3px var(--green) inset; }
+  .choice.wrong { border-color: var(--red); opacity: .7; }
+  .feedback { min-height: 2.2em; font-size: clamp(1rem, 1.5vw, 1.25rem); }
+
+  .anatomy { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1.2rem; align-items: start; }
+  @media (max-width: 860px) { .anatomy { grid-template-columns: 1fr; } }
+  .part { border-radius: 6px; cursor: pointer; transition: background .15s, outline .15s; outline: 2px solid transparent; }
+  .part:hover, .part.on { background: rgb(242 193 78 / .2); outline-color: var(--gold); }
+  .explain { min-height: 220px; }
+  .explain .big-emoji { font-size: 2.6rem; }
+
+  .sorter { display: grid; gap: .55rem; }
+  .sorter .item { display: grid; grid-template-columns: 1fr auto; gap: .8rem; align-items: center; background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: .6rem 1rem; font-size: clamp(.95rem, 1.35vw, 1.15rem); }
+  .sorter .item.right { border-color: var(--green); }
+  .sorter .item.wrong { border-color: var(--red); }
+  .sorter .item small { display: block; color: var(--muted); font-size: .85em; }
+  .seg { display: inline-flex; border: 2px solid var(--gold); border-radius: 999px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; padding: .35rem .8rem; font-size: .9rem; }
+
+  .sack-sim { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+  @media (max-width: 860px) { .sack-sim { grid-template-columns: 1fr; } }
+  .toollist { list-style: none; padding: 0; margin: 0; display: grid; gap: .4rem; }
+  .toollist li { font-family: ui-monospace, monospace; background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: .45rem .8rem; font-size: clamp(.85rem, 1.2vw, 1.05rem); animation: pop .35s; }
+  .toollist li.new { border-color: var(--gold); color: var(--gold); }
+  @keyframes pop { from { transform: scale(.9); opacity: 0; } }
+  .sack-emoji { min-height: 64px; display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+  .sack-emoji .ticon { width: clamp(40px, 5vw, 64px); height: clamp(40px, 5vw, 64px); animation: pop .35s; }
+
+  .checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: .45rem; }
+  .checklist label { display: flex; gap: .8rem; align-items: flex-start; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: .6rem .9rem; cursor: pointer; font-size: clamp(.92rem, 1.3vw, 1.12rem); }
+  .checklist input { width: 1.3rem; height: 1.3rem; accent-color: var(--green); margin-top: .15rem; flex: none; }
+  .checklist label:has(input:checked) { border-color: var(--green); }
+  .nice-meter { height: 14px; border-radius: 999px; background: var(--panel); overflow: hidden; border: 1px solid var(--line); }
+  .nice-meter div { height: 100%; width: 0; background: linear-gradient(90deg, var(--red), var(--gold), var(--green)); transition: width .3s; }
+
+  .demo-frame { width: 100%; height: min(62vh, 640px); border: 3px solid var(--gold); border-radius: var(--radius); background: #fffaf0; }
+
+  .arch { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; text-align: center; }
+  .arch .layer { background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); padding: 1rem; }
+  .arch .core { grid-column: 1 / -1; border-color: var(--gold); }
+  .arch .core h3 { color: var(--gold); }
+
+  .step-head { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+  .step-num { background: var(--red-deep); color: #fff; border-radius: 999px; padding: .2rem .9rem; font-weight: 800; font-size: clamp(.9rem, 1.3vw, 1.1rem); }
+  .check { border-left: 4px solid var(--green); padding: .5rem 1rem; background: rgb(60 207 145 / .08); border-radius: 0 12px 12px 0; }
+  .check p { margin: .2rem 0; font-size: clamp(.95rem, 1.35vw, 1.15rem); }
+
+  .overview { position: fixed; inset: 0; z-index: 20; background: rgb(4 36 26 / .97); display: none; padding: 2rem; overflow: auto; }
+  .overview.open { display: block; }
+  .overview ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .7rem; padding: 0; list-style: none; max-width: 1200px; margin: 1rem auto; }
+  .overview li button { width: 100%; text-align: left; border-radius: 12px; color: var(--ink); border-color: var(--line); font-weight: 500; }
+  .overview li button b { color: var(--gold); margin-right: .4rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slide { transition: none; }
+    .crosshair, .icon-row .ticon { animation: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="progress" id="progress"></div>
+
+<main class="deck" id="deck">
+
+<!-- 1 · Title -->
+<section class="slide title-slide" data-title="Welcome">
+  <p class="pill">DevFest Ireland · Workshop</p>
+  <div class="icon-row"><img class="ticon" src="../shop/images/toys/puffin-plush.png" alt=""><img class="ticon" src="../shop/images/toys/hurley-sliotar-set.png" alt=""><img class="ticon" src="../shop/images/toys/sheep-plush.png" alt=""><img class="ticon" src="../shop/images/toys/mini-bodhran.png" alt=""><img class="ticon" src="../shop/images/toys/cliffs-snow-globe.png" alt=""></div>
+  <h1>The <span>Agent-Ready</span> Web</h1>
+  <p class="muted" style="font-size:clamp(1.1rem,2vw,1.6rem);margin:0">Architecting applications for <b class="gold">WebMCP</b>, Santa's Workshop edition</p>
+  <p class="muted">Press <kbd>→</kbd> to begin · <kbd>O</kbd> overview · <kbd>S</kbd> snow</p>
+</section>
+
+<!-- 2 · The brief -->
+<section class="slide" data-title="The brief from the North Pole">
+  <p class="kicker">📜 A letter from the North Pole</p>
+  <h2>Daidí na Nollag has a problem.</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3>🧝 The elves are busy</h3>
+      <p>Millions of letters. Toy shops everywhere. So Santa hired a <b>Helper</b>, an AI agent that shops on families' behalf.</p>
+    </div>
+    <div class="card">
+      <h3>🏬 Our shop wasn't built for it</h3>
+      <p>The <b>North Pole Toy Shop · Dublin Branch</b> was designed for human eyes and mouse clicks. The Helper keeps getting lost.</p>
+    </div>
+  </div>
+  <p>Today you'll make the shop <b class="gold">agent-ready</b>, so Santa's Helper can search, fill the sack and write letters <i>properly</i>, while humans stay in charge.</p>
+</section>
+
+<!-- 3 · Agenda -->
+<section class="slide" data-title="Agenda">
+  <p class="kicker">🗺️ The plan</p>
+  <h2>Agenda</h2>
+  <ol class="agenda" id="agenda">
+    <li><span>🎄 Why agents struggle &amp; what WebMCP is</span></li>
+    <li><span>🧦 Setup: flag, repo, Elf Panel</span></li>
+    <li><span>1️⃣ Your first tool: <code>get-toy-catalogue</code></span></li>
+    <li><span>2️⃣ Inputs &amp; schemas: <code>search-toys</code></span></li>
+    <li><span>3️⃣ Changing the page: <code>add-to-sack</code></span></li>
+    <li><span>4️⃣ Declarative: the Letter to Santa form</span></li>
+    <li><span>5️⃣ Naughty or nice? Safe, dynamic tools</span></li>
+    <li><span>🎁 Wrap-up &amp; take-home</span></li>
+  </ol>
+</section>
+
+<!-- 4 · Agent vision -->
+<section class="slide" data-title="How agents see your site today">
+  <p class="kicker">👀 Interactive</p>
+  <h2>How does Santa's Helper “see” our shop?</h2>
+  <div class="row" role="group" aria-label="Choose a view">
+    <button data-vision="human" aria-pressed="true">🧑 A human</button>
+    <button data-vision="screenshot" aria-pressed="false">📸 Agent with screenshots</button>
+    <button data-vision="webmcp" aria-pressed="false">🧰 Agent with WebMCP</button>
+  </div>
+  <div class="vision-stage" id="vision" data-mode="human">
+    <div class="toy-mock">
+      <div><img class="ticon" src="../shop/images/toys/puffin-plush.png" alt=""><b>Skellig Puffin Plush</b>€16.00<br><i>Add to sack</i></div>
+      <div><img class="ticon" src="../shop/images/toys/hurley-sliotar-set.png" alt=""><b>Junior Hurley Set</b>€24.99<br><i>Add to sack</i></div>
+      <div><img class="ticon" src="../shop/images/toys/tin-whistle.png" alt=""><b>Tin Whistle in D</b>€9.99<br><i>Add to sack</i></div>
+    </div>
+    <div class="vision-overlay ov-shot"><div class="crosshair">🎯</div>
+      <div class="bubble">🤖 “I think the puffin's button is at (412, 318)… or was that the hurley? Let me take another screenshot. And another…” <br><small class="muted">Slow · expensive · breaks when the design changes</small></div>
+    </div>
+    <div class="vision-overlay ov-mcp">
+      <pre class="code" data-lang="js">// The page tells the agent exactly what it can do:
+callTool("search-toys", { query: "puffin", maxPrice: 20 })
+// → { results: [{ id: "puffin-plush", price: 16 }] }
+
+callTool("add-to-sack", { toyId: "puffin-plush" })
+// → { added: { name: "Skellig Puffin Plush" }, sack: { total: 16 } }</pre>
+    </div>
+  </div>
+  <p class="muted" id="vision-caption">Humans read the layout, pictures and buttons. Easy!</p>
+</section>
+
+<!-- 5 · Options -->
+<section class="slide" data-title="Ways for agents to act on the web">
+  <p class="kicker">🧭 The options</p>
+  <h2>Four ways an agent can use a website</h2>
+  <div class="grid-4">
+    <div class="card"><h3>📸 Screenshots + clicks</h3><p>Works anywhere.</p><p class="muted">Slow, costly, fragile, guesses.</p></div>
+    <div class="card"><h3>🌳 Read the DOM</h3><p>More precise.</p><p class="muted">Still guessing intent from markup.</p></div>
+    <div class="card"><h3>🖥️ Backend MCP server</h3><p>Structured tools.</p><p class="muted">Separate service, separate auth, and the user's page isn't involved.</p></div>
+    <div class="card" style="border-color:var(--gold)"><h3>🧰 WebMCP</h3><p>Structured tools <b>in the page</b>.</p><p class="green">Reuses your JS, the user's session, and keeps the human in the loop.</p></div>
+  </div>
+  <p>WebMCP = <b>“MCP-style tools, served by your web page, through the browser.”</b> No server. No new backend.</p>
+</section>
+
+<!-- 6 · How it works (animated) -->
+<section class="slide" data-title="How WebMCP works">
+  <p class="kicker">⚙️ Interactive</p>
+  <h2>One request, step by step</h2>
+  <div class="flow" id="flow">
+    <div class="node" data-n="agent"><div class="big-emoji">🧝</div><h3>Santa's Helper</h3><p class="muted">the AI agent (in the browser or a browser extension)</p></div>
+    <div class="arrow">⇄</div>
+    <div class="node" data-n="browser"><div class="big-emoji">🌐</div><h3>The browser</h3><p class="muted"><code>document.modelContext</code>: keeps the list of tools</p></div>
+    <div class="arrow">⇄</div>
+    <div class="node" data-n="page"><div class="big-emoji">🏬</div><h3>Your page</h3><p class="muted">registers tools · runs <code>execute()</code> · updates the UI</p></div>
+  </div>
+  <p class="flow-log" id="flow-log">Press <b>Play</b> to follow one request.</p>
+  <div class="row"><button class="solid" data-action="flow-play">▶ Play</button><button data-action="flow-step">Next step ⏭</button></div>
+  <div class="api-move">
+    <p class="api-move-title">📦 Heads up: the API moved house</p>
+    <ol class="timeline">
+      <li><b>Feb 2026</b><span>Chrome 146 Canary, behind a flag: <code>navigator.modelContext</code></span></li>
+      <li><b>May 2026</b><span>Chrome 149: public origin trial</span></li>
+      <li class="hot"><b>Jul 2026</b><span>Chrome 150: <code>navigator.modelContext</code> deprecated, use <code>document.modelContext</code></span></li>
+      <li><b>Today</b><span>Only <code>document.modelContext</code>. Tools belong to the page (the document), not the whole browser.</span></li>
+    </ol>
+    <p class="muted api-move-note">Old blog post? Swap <code>navigator</code> for <code>document</code>. That's the whole fix.</p>
+  </div>
+</section>
+
+<!-- 7 · Two flavours -->
+<section class="slide" data-title="Imperative vs declarative">
+  <p class="kicker">🍬 Two flavours</p>
+  <h2>Imperative (JavaScript) or declarative (HTML)</h2>
+  <div class="grid-2">
+    <div>
+      <h3>🧑‍💻 Imperative: <code>registerTool()</code></h3>
+      <pre class="code" data-lang="js">document.modelContext.registerTool({
+  name: 'search-toys',
+  description: 'Finds toys a child would like.',
+  inputSchema: { type: 'object', properties: { … } },
+  execute(input) {
+    return searchToys(input);
+  },
+});</pre>
+      <p class="muted">Full control. Any logic. Most of today.</p>
+    </div>
+    <div>
+      <h3>📝 Declarative: form attributes</h3>
+      <pre class="code" data-lang="html">&lt;form toolname="send-letter-to-santa"
+      tooldescription="Fill in a child's letter to Santa."&gt;
+  &lt;input name="childName" required&gt;
+  &lt;textarea name="wish"
+    toolparamdescription="What the child wants."&gt;
+  &lt;/textarea&gt;
+&lt;/form&gt;</pre>
+      <p class="muted">The browser builds the schema from your form. Great for forms you already have.</p>
+    </div>
+  </div>
+  <p class="motto">💡 Imperative is <b>telling</b> the browser how. Declarative is <b>describing</b> what you have.</p>
+</section>
+
+<!-- 8 · Anatomy -->
+<section class="slide" data-title="Anatomy of a tool">
+  <p class="kicker">🔬 Interactive: hover or tap each part</p>
+  <h2>Anatomy of a WebMCP tool</h2>
+  <div class="anatomy">
+<pre class="code" id="anatomy-code">document.modelContext.registerTool({
+  <span class="part" data-part="name">name: 'search-toys',</span>
+  <span class="part" data-part="desc">description: 'Finds toys a child would like. …',</span>
+  <span class="part" data-part="schema">inputSchema: {
+    type: 'object',
+    properties: {
+      maxPrice: { type: 'number',
+        description: 'Highest price in euro.' },
+    },
+  },</span>
+  <span class="part" data-part="ann">annotations: { readOnlyHint: true },</span>
+  <span class="part" data-part="exec">execute(input, { signal }) {
+    return searchToys(input);
+  },</span>
+}<span class="part" data-part="opts">, { signal: controller.signal }</span>);</pre>
+    <div class="card explain" id="anatomy-explain">
+      <div class="big-emoji">👆</div>
+      <h3>Pick a part of the code</h3>
+      <p>Each piece is something the agent reads, or something the browser uses.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · Setup -->
+<section class="slide" data-title="Setup">
+  <p class="kicker">🧦 Setup</p>
+  <h2>Get your workshop bench ready</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3>1 · Chrome with WebMCP</h3>
+      <p>Chrome 146+ (newest Canary is best). Open:</p>
+      <div class="copy-wrap"><pre class="code">chrome://flags/#enable-webmcp-testing</pre><button class="copy">Copy</button></div>
+      <p>→ <b>Enabled</b> → Relaunch.</p>
+      <p class="muted">Optional: the <a href="https://chromewebstore.google.com/detail/model-context-tool-inspec/gbpdfapgefenggkahomfgkhfehlcenpd" target="_blank" rel="noopener">Model Context Tool Inspector</a> extension.</p>
+    </div>
+    <div class="card">
+      <h3>2 · Run the shop</h3>
+      <div class="copy-wrap"><pre class="code">cd devfest-ireland-26
+node server.js</pre><button class="copy" data-copy="node server.js">Copy</button></div>
+      <p>Open <b class="gold">localhost:8026/shop/</b></p>
+      <p>Click the <b>🧝 Elf Panel</b> on the right of the shop. It says <span class="green">✅ Real WebMCP</span> or <span class="gold">🧪 Simulated</span>, <b>both work today</b>.</p>
+    </div>
+  </div>
+  <div class="check"><p>🆘 Fallen behind at any point? Open <code>/shop/?step=3</code> to see the finished Step 3.</p></div>
+</section>
+
+<!-- 10 · Modern Web Guidance -->
+<section class="slide" data-title="Modern Web Guidance">
+  <p class="kicker">🧠 Your coding agent's cheat sheet</p>
+  <h2>Modern Web Guidance from Google Chrome</h2>
+  <p>Skills for AI coding agents that bring <b>web platform best practices, browser-compat data and WebMCP guides</b> straight into your editor.</p>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Install for any agent</h3>
+      <div class="copy-wrap"><pre class="code">npx modern-web-guidance@latest install</pre><button class="copy">Copy</button></div>
+      <h3 style="margin-top:.8rem">…or Google Antigravity</h3>
+      <div class="copy-wrap"><pre class="code">agy plugin install https://github.com/GoogleChrome/modern-web-guidance</pre><button class="copy">Copy</button></div>
+    </div>
+    <div class="card">
+      <h3>The WebMCP guides</h3>
+      <ul>
+        <li><a href="https://developer.chrome.com/docs/modern-web-guidance/guides/webmcp/webmcp" target="_blank" rel="noopener">WebMCP</a>: design rules</li>
+        <li><a href="https://developer.chrome.com/docs/modern-web-guidance/guides/webmcp/agentic-javascript-tools" target="_blank" rel="noopener">Agentic JavaScript tools</a>: imperative</li>
+        <li><a href="https://developer.chrome.com/docs/modern-web-guidance/guides/webmcp/agentic-forms" target="_blank" rel="noopener">Agentic forms</a>: declarative</li>
+      </ul>
+      <p class="muted">Today's best practices come from these. Try asking your agent: <i>“Review shop/webmcp.js against the WebMCP guidance.”</i></p>
+    </div>
+  </div>
+</section>
+
+<!-- 11 · Step 1 -->
+<section class="slide" data-title="Step 1 · get-toy-catalogue">
+  <div class="step-head"><span class="step-num">STEP 1</span><h2>Your first tool</h2><span class="muted"><code>shop/webmcp.js</code></span></div>
+  <pre class="code" data-lang="js">const modelContext = document.modelContext;
+
+modelContext.registerTool({
+  name: 'get-toy-catalogue',
+  description:
+    "Lists every toy in Daidí na Nollag's Dublin toy shop with its id, price in euro, " +
+    'suitable ages and stock. Use it to browse or to find a toy id.',
+  inputSchema: { type: 'object', properties: {} },
+  annotations: { readOnlyHint: true },
+  execute() {
+    return toys;          // any JSON-friendly value
+  },
+});</pre>
+  <div class="check"><p>✅ Refresh → the Elf Panel shows <b>1 tool</b>. Open <i>“What the agent sees”</i>, then press <b>🎅 Call as Santa's Helper</b>.</p></div>
+</section>
+
+<!-- 12 · Quiz: descriptions -->
+<section class="slide" data-title="Quiz · Naughty or nice description?">
+  <p class="kicker">🎯 Quiz</p>
+  <h2>Which description is on the <span class="green">Nice</span> list?</h2>
+  <div class="grid-2" data-quiz="desc">
+    <button class="choice" data-correct="false"><code>search-toys</code><br>“Search function. Takes query (string), maxPrice (number), age (number), category (enum). Returns array. Don't call add-to-sack before this.”</button>
+    <button class="choice" data-correct="true"><code>search-toys</code><br>“Finds toys that match what a child would like. Combine any filters; leave them all out to see everything.”</button>
+  </div>
+  <p class="feedback" data-feedback="desc"></p>
+</section>
+
+<!-- 13 · Step 2 -->
+<section class="slide" data-title="Step 2 · search-toys">
+  <div class="step-head"><span class="step-num">STEP 2</span><h2>Inputs with JSON Schema</h2></div>
+  <pre class="code" data-lang="js">modelContext.registerTool({
+  name: 'search-toys',
+  description: 'Finds toys that match what a child would like. ' +
+    'Combine any filters; leave them all out to see everything.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      query:    { type: 'string', description: 'Words to look for, e.g. "puffin".' },
+      maxPrice: { type: 'number', description: 'Highest price in euro to spend.' },
+      age:      { type: 'number', description: "The child's age in years." },
+      category: { type: 'string', enum: categories, description: 'Kind of toy.' },
+    },
+  },
+  annotations: { readOnlyHint: true },
+  execute(input) {
+    const results = searchToys(input);
+    if (!results.length) return { results: [], message: 'No toys match. Try fewer filters.', categories };
+    return { results };
+  },
+});</pre>
+  <div class="check"><p>✅ Try <code>{ "age": 3, "maxPrice": 15 }</code> → a sheep and a bath boat <img class="ticon inline" src="../shop/images/toys/sheep-plush.png" alt=""><img class="ticon inline" src="../shop/images/toys/currach-bath-boat.png" alt=""></p></div>
+</section>
+
+<!-- 14 · Step 3 -->
+<section class="slide" data-title="Step 3 · add-to-sack">
+  <div class="step-head"><span class="step-num">STEP 3</span><h2>Tools that change the page</h2></div>
+  <div class="grid-2">
+<pre class="code" data-lang="js">modelContext.registerTool({
+  name: 'add-to-sack',
+  description: "Puts a toy into Santa's sack (the cart).",
+  inputSchema: {
+    type: 'object',
+    properties: {
+      toyId:    { type: 'string', description: 'Toy id, e.g. "puffin-plush".' },
+      quantity: { type: 'integer', minimum: 1, maximum: 5, default: 1 },
+    },
+    required: ['toyId'],
+  },
+  async execute({ toyId, quantity = 1 }) {
+    if (!findToy(toyId)) {
+      return { error: `No toy "${toyId}"`, validIds: toys.map((t) =&gt; t.id) };
+    }
+    const sack = await addToSack(toyId, quantity); // UI updated first
+    return { added: { toyId, quantity }, sack };
+  },
+});</pre>
+    <div class="grid" style="display:grid;gap:.8rem;align-content:start">
+      <div class="card"><h3>🧪 Validate everything</h3><p>Agents make mistakes. Return a helpful <code>{ error }</code> (with valid ids!) so it can fix itself, don't just throw.</p></div>
+      <div class="card"><h3>🔁 Return <i>after</i> the UI updates</h3><p><code>await addToSack()</code> resolves once the sack has re-rendered. What the agent reads = what the human sees.</p></div>
+      <div class="card"><h3>♻️ One source of truth</h3><p>The tool calls the <b>same</b> <code>addToSack()</code> as the button. No duplicated logic.</p></div>
+      <div class="card"><h3>➕ Bonus</h3><p>Add a read-only <code>view-sack</code> tool that returns <code>getSack()</code>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 15 · Quiz: readOnly -->
+<section class="slide" data-title="Quiz · read-only or not?">
+  <p class="kicker">🎯 Quiz</p>
+  <h2>Which tools get <code>readOnlyHint: true</code>?</h2>
+  <div class="sorter" data-sorter="ro">
+    <div class="item" data-answer="yes"><span><code>get-toy-catalogue</code><small>lists every toy</small></span><span class="seg"><button data-pick="yes">📖 read-only</button><button data-pick="no">✏️ changes things</button></span></div>
+    <div class="item" data-answer="no"><span><code>add-to-sack</code><small>puts a toy in the cart</small></span><span class="seg"><button data-pick="yes">📖 read-only</button><button data-pick="no">✏️ changes things</button></span></div>
+    <div class="item" data-answer="yes"><span><code>view-sack</code><small>shows the cart total</small></span><span class="seg"><button data-pick="yes">📖 read-only</button><button data-pick="no">✏️ changes things</button></span></div>
+    <div class="item" data-answer="no"><span><code>checkout-sack</code><small>sends the order to the sleigh</small></span><span class="seg"><button data-pick="yes">📖 read-only</button><button data-pick="no">✏️ changes things</button></span></div>
+  </div>
+  <div class="row"><button class="solid" data-check="ro">Check my answers</button><span class="feedback" data-feedback="ro"></span></div>
+</section>
+
+<!-- 16 · Step 4 -->
+<section class="slide" data-title="Step 4 · Declarative letter form">
+  <div class="step-head"><span class="step-num">STEP 4</span><h2>Declarative: HTML only ✉️</h2><span class="muted"><code>shop/index.html</code></span></div>
+  <div class="grid-2">
+<pre class="code" data-lang="html">&lt;form id="letter-form"
+  toolname="send-letter-to-santa"
+  tooldescription="Fill in a child's Christmas letter
+    to Daidí na Nollag (Santa). The child reviews it
+    and presses Send."&gt;
+  …
+  &lt;textarea name="wish" required
+    toolparamdescription="What the child would like
+      for Christmas, in their own words."&gt;
+  &lt;/textarea&gt;
+&lt;/form&gt;</pre>
+<pre class="code" data-lang="js">// shop.js, already written for you
+letterForm.addEventListener('submit', (event) =&gt; {
+  event.preventDefault();
+  const result = sendLetter(formData);
+
+  if (event.agentInvoked) {
+    event.respondWith(result); // → back to the agent
+  }
+});
+
+/* styles.css: show when an agent is at work */
+form:tool-form-active { outline: 3px dashed gold; }</pre>
+  </div>
+  <div class="check"><p>✅ Call it from the Elf Panel → the form fills in and glows ✨ → <b>you</b> press “Send up the chimney”.</p></div>
+</section>
+
+<!-- 17 · Quiz: toolautosubmit -->
+<section class="slide" data-title="Quiz · toolautosubmit?">
+  <p class="kicker">🎯 Sorting game</p>
+  <h2>Should the agent submit by itself? <code>toolautosubmit</code></h2>
+  <div class="sorter" data-sorter="auto">
+    <div class="item" data-answer="yes"><span>🔍 Search the toy catalogue</span><span class="seg"><button data-pick="yes">🤖 auto-submit</button><button data-pick="no">✋ human presses submit</button></span></div>
+    <div class="item" data-answer="no"><span>✉️ Send a letter to Santa (it gets sent!)</span><span class="seg"><button data-pick="yes">🤖 auto-submit</button><button data-pick="no">✋ human presses submit</button></span></div>
+    <div class="item" data-answer="yes"><span>🎛️ Filter toys by age</span><span class="seg"><button data-pick="yes">🤖 auto-submit</button><button data-pick="no">✋ human presses submit</button></span></div>
+    <div class="item" data-answer="no"><span>💳 Pay for the sleigh delivery</span><span class="seg"><button data-pick="yes">🤖 auto-submit</button><button data-pick="no">✋ human presses submit</button></span></div>
+    <div class="item" data-answer="no"><span>🗑️ Delete the Nice list</span><span class="seg"><button data-pick="yes">🤖 auto-submit</button><button data-pick="no">✋ human presses submit</button></span></div>
+  </div>
+  <div class="row"><button class="solid" data-check="auto">Check my answers</button><span class="feedback" data-feedback="auto"></span></div>
+</section>
+
+<!-- 18 · Step 5 -->
+<section class="slide" data-title="Step 5 · Naughty or nice? Safe tools">
+  <div class="step-head"><span class="step-num">STEP 5</span><h2>Naughty or nice? Safe, dynamic tools 🛷</h2></div>
+  <div class="sack-sim">
+<pre class="code" data-lang="js">let controller = null;
+
+onSackChange(({ itemCount }) =&gt; {
+  if (itemCount &gt; 0 &amp;&amp; !controller) {
+    controller = new AbortController();
+    modelContext.registerTool({
+      name: 'checkout-sack',
+      description: 'Sends the toys in the sack to the sleigh.',
+      inputSchema: { type: 'object', properties: {} },
+      annotations: { consequentialHint: true },
+      execute: () =&gt; checkout(),  // shows OUR confirm dialog
+    }, { signal: controller.signal });
+  } else if (itemCount === 0 &amp;&amp; controller) {
+    controller.abort();             // unregisters the tool
+    controller = null;
+  }
+});</pre>
+    <div class="card">
+      <h3>🎮 Try it: what can the agent see?</h3>
+      <div class="sack-emoji" id="sim-sack">🎅</div>
+      <div class="row"><button data-action="sim-add">➕ Add a toy</button><button data-action="sim-clear">🗑️ Empty the sack</button></div>
+      <p class="muted" style="margin-bottom:.3rem">Tools Santa's Helper can call:</p>
+      <ul class="toollist" id="sim-tools"></ul>
+    </div>
+  </div>
+  <p class="muted"><b class="gold">consequentialHint</b> is a <i>hint</i> to the agent, not a lock. Your page still asks the human. Always.</p>
+</section>
+
+<!-- 19 · Live demo -->
+<section class="slide" data-title="Live demo">
+  <p class="kicker">🎬 Live</p>
+  <div class="row" style="justify-content:space-between">
+    <h2>The shop, step by step</h2>
+    <div class="row" role="group" aria-label="Choose a step">
+      <button data-demo="0" aria-pressed="true">Start</button>
+      <button data-demo="1" aria-pressed="false">1</button>
+      <button data-demo="2" aria-pressed="false">2</button>
+      <button data-demo="3" aria-pressed="false">3</button>
+      <button data-demo="4" aria-pressed="false">4</button>
+      <button data-demo="5" aria-pressed="false">5</button>
+      <a class="btn" id="demo-open" href="../shop/" target="_blank" rel="noopener">Open ↗</a>
+    </div>
+  </div>
+  <iframe class="demo-frame" id="demo-frame" title="North Pole Toy Shop live demo" loading="lazy" data-src="../shop/"></iframe>
+</section>
+
+<!-- 20 · Best practices -->
+<section class="slide" data-title="Best practices checklist">
+  <p class="kicker">✅ From Modern Web Guidance · tick what your shop does</p>
+  <h2>Make the Nice list</h2>
+  <ul class="checklist" id="checklist">
+    <li><label><input type="checkbox"> <span><b>Specific verbs</b> for names: <code>add-to-sack</code>, not <code>sack-handler</code></span></label></li>
+    <li><label><input type="checkbox"> <span><b>Descriptions</b> say what it does &amp; when to use it, don't repeat the schema</span></label></li>
+    <li><label><input type="checkbox"> <span><b>Accept raw user input</b>: no maths for the agent (euro, age in years)</span></label></li>
+    <li><label><input type="checkbox"> <span><b>Validate</b> in code and return descriptive errors</span></label></li>
+    <li><label><input type="checkbox"> <span><b>Return after the UI updates</b></span></label></li>
+    <li><label><input type="checkbox"> <span><b>readOnlyHint</b> for tools that don't change anything</span></label></li>
+    <li><label><input type="checkbox"> <span><b>Atomic &amp; composable</b> tools: no “don't call B after A”</span></label></li>
+    <li><label><input type="checkbox"> <span><b>Register / unregister</b> with page context, using <code>AbortSignal</code></span></label></li>
+    <li><label><input type="checkbox"> <span><b>Keep secrets out</b> of client code · HTTPS only</span></label></li>
+    <li><label><input type="checkbox"> <span><b>Confirm consequential actions</b> in your own UI</span></label></li>
+  </ul>
+  <div class="nice-meter"><div id="nice-meter"></div></div>
+  <p class="feedback" id="nice-text">0 / 10: still on the Naughty list 😈</p>
+</section>
+
+<!-- 21 · Architecture -->
+<section class="slide" data-title="Architecture recap">
+  <p class="kicker">🏗️ Architecting for WebMCP</p>
+  <h2>One shop for humans and agents</h2>
+  <div class="arch">
+    <div class="layer"><div class="big-emoji">🧑‍🎄</div><h3>Human UI</h3><p class="muted">buttons, forms, dialogs</p></div>
+    <div class="layer"><div class="big-emoji">🧝</div><h3>Agent UI = WebMCP tools</h3><p class="muted">names, descriptions, schemas</p></div>
+    <div class="layer core"><h3>⭐ Shared business logic: <code>shop.js</code></h3><p class="muted">searchToys · addToSack · checkout (+ the human confirm) · sendLetter</p></div>
+  </div>
+  <div class="grid-3">
+    <div class="card"><h3>Thin tools</h3><p>Tools are adapters, not a second app.</p></div>
+    <div class="card"><h3>Context-aware</h3><p>Offer the tools that make sense <i>right now</i>.</p></div>
+    <div class="card"><h3>Human in charge</h3><p>The page, not the agent, guards what matters.</p></div>
+  </div>
+</section>
+
+<!-- 22 · Wrap-up -->
+<section class="slide title-slide" data-title="Thank you!">
+  <div class="icon-row"><img class="ticon" src="../shop/images/toys/reindeer-wellies.png" alt=""><img class="ticon" src="../shop/images/toys/double-decker.png" alt=""><img class="ticon" src="../shop/images/toys/wolfhound-plush.png" alt=""><img class="ticon" src="../shop/images/toys/currach-bath-boat.png" alt=""><img class="ticon" src="../shop/images/toys/fairy-fort-set.png" alt=""></div>
+  <h1>Thank <span>you!</span></h1>
+  <p class="greetings"><span>Nollaig Shona!</span><span>Merry Christmas!</span><span>Feliz Navidad!</span></p>
+  <div class="grid-3" style="text-align:left">
+    <div class="card"><h3>🏠 Take-home challenges</h3><ul><li><code>remove-from-sack</code> tool</li><li>Make the search form declarative <i>with</i> <code>toolautosubmit</code></li><li>Gift-wrap option with an <code>enum</code></li></ul></div>
+    <div class="card"><h3>📚 Read more</h3><ul><li><a href="https://developer.chrome.com/docs/ai/webmcp" target="_blank" rel="noopener">Chrome WebMCP docs</a></li><li><a href="https://developer.chrome.com/docs/modern-web-guidance" target="_blank" rel="noopener">Modern Web Guidance</a></li><li><a href="https://github.com/webmachinelearning/webmcp" target="_blank" rel="noopener">The WebMCP proposal</a></li></ul></div>
+    <div class="card"><h3>🧠 Remember</h3><p>Agents are a new kind of user. Give them a front door, and keep the keys for the humans.</p></div>
+  </div>
+</section>
+
+</main>
+
+<nav class="hud" aria-label="Slide controls">
+  <span class="title" id="hud-title"></span>
+  <span class="row">
+    <button data-action="prev" aria-label="Previous slide">←</button>
+    <span id="hud-count" class="mono">1 / 1</span>
+    <button data-action="next" aria-label="Next slide">→</button>
+    <button data-action="overview" aria-label="All slides">☰</button>
+  </span>
+</nav>
+
+<div class="overview" id="overview" role="dialog" aria-label="All slides">
+  <div class="row" style="justify-content:space-between;max-width:1200px;margin:0 auto"><h2>All slides</h2><button data-action="overview">Close ✕</button></div>
+  <ol id="overview-list"></ol>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+    del(k) { try { localStorage.removeItem(k); } catch {} },
+  };
+
+  // ---------- Syntax highlighting (tiny, offline) ----------
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  function highlight(src, lang) {
+    const rules = lang === 'html'
+      ? /(<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|\/\/.*$)|("[^"]*")|(<\/?[\w-]+|\/?>)|\b(toolname|tooldescription|toolparamdescription|toolautosubmit|agentInvoked|respondWith|:tool-form-active)\b|([\w-]+)(?==)|\b(const|let|await|async|return|if|else|function)\b/gm
+      : /(\/\/.*$|\/\*[\s\S]*?\*\/)|('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)|\b(const|let|await|async|return|import|from|new|if|else|function|true|false|null|export|of|for)\b|\b(registerTool|modelContext|AbortController|readOnlyHint|consequentialHint|signal|abort)\b|\b(\d+(?:\.\d+)?)\b/gm;
+    let out = '', last = 0;
+    src.replace(rules, (m, ...g) => {
+      const i = g[g.length - 2];
+      out += esc(src.slice(last, i));
+      last = i + m.length;
+      let cls;
+      if (lang === 'html') cls = g[0] ? 'hl-c' : g[1] ? 'hl-s' : g[2] ? 'hl-t' : g[3] ? 'hl-tool' : g[4] ? 'hl-a' : 'hl-k';
+      else cls = g[0] ? 'hl-c' : g[1] ? 'hl-s' : g[2] ? 'hl-k' : g[3] ? 'hl-t' : 'hl-n';
+      out += `<span class="${cls}">${esc(m)}</span>`;
+      return m;
+    });
+    return out + esc(src.slice(last));
+  }
+  for (const pre of $$('pre.code[data-lang]')) pre.innerHTML = highlight(pre.textContent, pre.dataset.lang);
+
+  // ---------- Copy buttons ----------
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.copy');
+    if (!btn) return;
+    const text = btn.dataset.copy ?? btn.previousElementSibling.textContent;
+    try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied ✓'; }
+    catch { btn.textContent = 'Select & copy'; }
+    setTimeout(() => (btn.textContent = 'Copy'), 1500);
+  });
+
+  // ---------- Navigation ----------
+  const slides = $$('.slide');
+  let current = 0;
+  const hudTitle = $('#hud-title'), hudCount = $('#hud-count'), progress = $('#progress');
+
+  function go(n, { push = true } = {}) {
+    current = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, i) => {
+      s.classList.toggle('active', i === current);
+      s.classList.toggle('past', i < current);
+      s.setAttribute('aria-hidden', i !== current);
+      s.inert = i !== current;
+    });
+    const s = slides[current];
+    hudTitle.textContent = s.dataset.title;
+    hudCount.textContent = `${current + 1} / ${slides.length}`;
+    progress.style.width = `${((current + 1) / slides.length) * 100}%`;
+    if (push) history.replaceState(null, '', `#${current + 1}`);
+    s.scrollTop = 0;
+    s.dispatchEvent(new CustomEvent('enter'));
+    deck.postMessage({ type: 'slide', index: current });
+  }
+
+  // Presenter script (presenter.html) stays in sync over a BroadcastChannel.
+  const deck = new BroadcastChannel('santa-deck');
+  deck.onmessage = ({ data }) => {
+    if (data?.type === 'goto') go(data.index);
+    if (data?.type === 'hello') deck.postMessage({ type: 'slide', index: current });
+  };
+  const fromHash = () => (parseInt(location.hash.slice(1), 10) || 1) - 1;
+  window.addEventListener('hashchange', () => go(fromHash(), { push: false }));
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target.closest('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key;
+    if (['ArrowRight', 'PageDown', ' '].includes(k)) { e.preventDefault(); go(current + 1); }
+    else if (['ArrowLeft', 'PageUp'].includes(k)) { e.preventDefault(); go(current - 1); }
+    else if (k === 'Home') go(0);
+    else if (k === 'End') go(slides.length - 1);
+    else if (k === 'o' || k === 'O') toggleOverview();
+    else if (k === 's' || k === 'S') toggleSnow();
+    else if (k === 'p' || k === 'P') window.open('presenter.html', 'santa-presenter');
+    else if (k === 'Escape') $('#overview').classList.remove('open');
+  });
+
+  // swipe
+  let touchX = null;
+  document.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (touchX == null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 60 && !e.target.closest('pre, iframe, .sorter')) go(current + (dx < 0 ? 1 : -1));
+    touchX = null;
+  });
+
+  // overview
+  const ovList = $('#overview-list');
+  ovList.innerHTML = slides.map((s, i) => `<li><button data-goto="${i}"><b>${i + 1}</b>${s.dataset.title}</button></li>`).join('');
+  function toggleOverview() { $('#overview').classList.toggle('open'); }
+
+  // ---------- Generic click actions ----------
+  document.addEventListener('click', (e) => {
+    const goto = e.target.closest('[data-goto]');
+    if (goto) { go(Number(goto.dataset.goto)); $('#overview').classList.remove('open'); return; }
+    const a = e.target.closest('[data-action]')?.dataset.action;
+    if (!a) return;
+    ({
+      next: () => go(current + 1),
+      prev: () => go(current - 1),
+      overview: toggleOverview,
+      'flow-play': playFlow,
+      'flow-step': stepFlow,
+      'sim-add': () => simSack(1),
+      'sim-clear': () => simSack(0),
+    })[a]?.();
+  });
+
+  // ---------- Agent vision ----------
+  const captions = {
+    human: 'Humans read the layout, pictures and buttons. Easy!',
+    screenshot: 'Screenshot agents guess pixel coordinates from images, slow, costly and fragile.',
+    webmcp: 'With WebMCP the page publishes named tools with schemas. No guessing.',
+  };
+  $$('[data-vision]').forEach((b) => b.addEventListener('click', () => {
+    $('#vision').dataset.mode = b.dataset.vision;
+    $$('[data-vision]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    $('#vision-caption').textContent = captions[b.dataset.vision];
+  }));
+
+  // ---------- Flow animation ----------
+  const flowSteps = [
+    ['agent', '👧 “Find a puffin under €20 and put it in the sack!”, Santa\'s Helper gets the request.'],
+    ['browser', '🧝 → 🌐 The Helper asks the browser: “What tools does this page offer?”'],
+    ['page', '🏬 The page registered them earlier: search-toys, add-to-sack, … with names, descriptions and schemas.'],
+    ['browser', '🧝 → 🌐 → 🏬 The Helper calls search-toys({ query: "puffin", maxPrice: 20 })'],
+    ['page', '🏬 Your execute() runs, the same searchToys() the search box uses.'],
+    ['agent', '🏬 → 🌐 → 🧝 The result comes back as JSON. Next: add-to-sack({ toyId: "puffin-plush" })'],
+    ['page', '🎅 The sack bounces on screen. The human sees exactly what the agent did.'],
+  ];
+  let flowI = -1, flowTimer = null;
+  function stepFlow() {
+    flowI = (flowI + 1) % flowSteps.length;
+    const [node, text] = flowSteps[flowI];
+    $$('#flow .node').forEach((n) => n.classList.toggle('lit', n.dataset.n === node));
+    $('#flow-log').textContent = `${flowI + 1}/${flowSteps.length} · ${text}`;
+  }
+  function playFlow() {
+    clearInterval(flowTimer);
+    flowI = -1; stepFlow();
+    flowTimer = setInterval(() => { if (flowI === flowSteps.length - 1) clearInterval(flowTimer); else stepFlow(); }, 2600);
+  }
+
+  // ---------- Anatomy ----------
+  const parts = {
+    name: ['🏷️', 'name', 'A unique, specific verb-noun the agent uses to call the tool. <code>search-toys</code>, not <code>doStuff</code>.'],
+    desc: ['💬', 'description', 'The most important line! Say <b>what</b> it does and <b>when</b> to use it. Don\'t repeat parameter names or types. The schema does that.'],
+    schema: ['📐', 'inputSchema', 'JSON Schema for the inputs. Types, enums, min/max, required, plus a description that explains the <i>meaning</i> (“price in euro”).'],
+    ann: ['🔖', 'annotations', '<code>readOnlyHint</code>: safe to call any time. <code>consequentialHint</code>: high-stakes, the agent may ask the user. Hints, not locks.'],
+    exec: ['⚙️', 'execute(input, { signal })', 'Your code. Call your existing app logic, return any JSON-friendly value. Return helpful <code>{ error }</code> objects instead of throwing.'],
+    opts: ['✂️', '{ signal }', 'Pass an <code>AbortSignal</code>. Call <code>controller.abort()</code> to unregister the tool when it no longer makes sense.'],
+  };
+  function showPart(key) {
+    $$('#anatomy-code .part').forEach((p) => p.classList.toggle('on', p.dataset.part === key));
+    const [emoji, title, body] = parts[key];
+    $('#anatomy-explain').innerHTML = `<div class="big-emoji">${emoji}</div><h3><code>${title}</code></h3><p>${body}</p>`;
+  }
+  $$('#anatomy-code .part').forEach((p) => {
+    p.addEventListener('mouseenter', () => showPart(p.dataset.part));
+    p.addEventListener('click', () => showPart(p.dataset.part));
+    p.tabIndex = 0;
+    p.addEventListener('focus', () => showPart(p.dataset.part));
+  });
+
+  // ---------- Quiz (pick one) ----------
+  $$('[data-quiz]').forEach((group) => {
+    const fb = $(`[data-feedback="${group.dataset.quiz}"]`);
+    group.addEventListener('click', (e) => {
+      const c = e.target.closest('.choice');
+      if (!c) return;
+      $$('.choice', group).forEach((x) => x.classList.remove('right', 'wrong'));
+      const ok = c.dataset.correct === 'true';
+      c.classList.add(ok ? 'right' : 'wrong');
+      fb.innerHTML = ok
+        ? '🎉 <b class="green">Nice!</b> It says what the tool does and when to use it. The schema already lists the parameters, and the agent decides the order.'
+        : '😈 <b class="red">Naughty!</b> It repeats the schema and bosses the agent around (“don\'t call…”). Say <i>what</i> and <i>when</i> instead.';
+    });
+  });
+
+  // ---------- Sorters ----------
+  $$('[data-sorter]').forEach((group) => {
+    group.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pick]');
+      if (!b) return;
+      const item = b.closest('.item');
+      item.dataset.picked = b.dataset.pick;
+      item.classList.remove('right', 'wrong');
+      $$('[data-pick]', item).forEach((x) => x.setAttribute('aria-pressed', x === b));
+    });
+  });
+  const explanations = {
+    ro: 'Only tools that change nothing are read-only. <code>checkout-sack</code> is also <b>consequential</b>!',
+    auto: 'Auto-submit is for searches, filters and reversible actions. Sending, paying and deleting? A human presses the button.',
+  };
+  $$('[data-check]').forEach((btn) => btn.addEventListener('click', () => {
+    const key = btn.dataset.check;
+    const items = $$(`[data-sorter="${key}"] .item`);
+    let right = 0;
+    items.forEach((it) => {
+      const ok = it.dataset.picked === it.dataset.answer;
+      if (ok) right++;
+      it.classList.toggle('right', ok);
+      it.classList.toggle('wrong', !ok);
+    });
+    $(`[data-feedback="${key}"]`).innerHTML =
+      `${right === items.length ? '🎉' : '🧝'} <b>${right} / ${items.length}</b>. ${explanations[key]}`;
+  }));
+
+  // ---------- Step 5 sack simulator ----------
+  const baseTools = ['get-toy-catalogue', 'search-toys', 'add-to-sack', 'view-sack', 'send-letter-to-santa'];
+  const simToys = ['puffin-plush', 'hurley-sliotar-set', 'tin-whistle', 'wild-atlantic-puzzle', 'sheep-plush', 'double-decker', 'mini-bodhran'];
+  let simCount = 0, hadCheckout = false;
+  function simSack(mode) {
+    simCount = mode === 0 ? 0 : Math.min(simCount + 1, simToys.length);
+    $('#sim-sack').innerHTML = simCount
+      ? simToys.slice(0, simCount).map((id) => `<img class="ticon" src="../shop/images/toys/${id}.png" alt="">`).join('')
+      : '<span class="muted">Empty sack</span>';
+    const tools = simCount ? [...baseTools, 'checkout-sack'] : baseTools;
+    $('#sim-tools').innerHTML = tools.map((t) => `<li class="${t === 'checkout-sack' ? 'new' : ''}">${t === 'checkout-sack' ? '🛷 ' : ''}${t}${t === 'checkout-sack' ? '  ⚠️ consequential' : ''}</li>`).join('');
+    if (hadCheckout && !simCount) $('#sim-tools').insertAdjacentHTML('beforeend', '<li style="opacity:.5;text-decoration:line-through">🛷 checkout-sack (aborted)</li>');
+    hadCheckout = simCount > 0;
+  }
+  simSack(0);
+
+  // ---------- Live demo iframe ----------
+  const frame = $('#demo-frame');
+  function loadDemo(step) {
+    const url = `../shop/${step ? `?step=${step}` : ''}`;
+    frame.src = url;
+    $('#demo-open').href = url;
+    $$('[data-demo]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.demo === String(step)));
+  }
+  $$('[data-demo]').forEach((b) => b.addEventListener('click', () => loadDemo(Number(b.dataset.demo))));
+  frame.closest('.slide').addEventListener('enter', () => { if (!frame.getAttribute('src')) loadDemo(0); });
+
+  // ---------- Checklist ----------
+  const boxes = $$('#checklist input');
+  const saved = (store.get('ws-checklist') || '').split(',');
+  boxes.forEach((b, i) => { b.checked = saved[i] === '1'; });
+  function renderNice() {
+    const n = boxes.filter((b) => b.checked).length;
+    $('#nice-meter').style.width = `${(n / boxes.length) * 100}%`;
+    $('#nice-text').innerHTML = n === boxes.length
+      ? '🎉 10 / 10: <b class="green">You\'re on the Nice list!</b> Daidí na Nollag is proud. 🎅'
+      : `${n} / ${boxes.length}: ${n >= 6 ? 'nearly Nice… 🙂' : 'still on the Naughty list 😈'}`;
+    store.set('ws-checklist', boxes.map((b) => (b.checked ? '1' : '0')).join(','));
+  }
+  boxes.forEach((b) => b.addEventListener('change', renderNice));
+  renderNice();
+
+  // ---------- Snow ----------
+  const canvas = $('#snow');
+  const ctx = canvas.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let snowOn = store.get('ws-snow') !== '0' && !reduce;
+  let flakes = [];
+  function resize() {
+    canvas.width = innerWidth * devicePixelRatio; canvas.height = innerHeight * devicePixelRatio;
+    flakes = Array.from({ length: Math.round(innerWidth / 18) }, () => ({
+      x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+      r: (Math.random() * 2.2 + 0.8) * devicePixelRatio, s: Math.random() * 0.6 + 0.3, d: Math.random() * Math.PI * 2,
+    }));
+  }
+  function frameSnow() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (snowOn) {
+      ctx.fillStyle = 'rgba(255,255,255,.75)';
+      for (const f of flakes) {
+        f.y += f.s * devicePixelRatio; f.d += 0.01; f.x += Math.sin(f.d) * 0.4 * devicePixelRatio;
+        if (f.y > canvas.height) { f.y = -5; f.x = Math.random() * canvas.width; }
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    requestAnimationFrame(frameSnow);
+  }
+  function toggleSnow() { snowOn = !snowOn; store.set('ws-snow', snowOn ? '1' : '0'); }
+  addEventListener('resize', resize);
+  resize(); frameSnow();
+
+  go(fromHash(), { push: false });
+})();
+</script>
+</body>
+</html>

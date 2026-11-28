@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+*.log
+
+# Presenter notes stay local
+slides/presenter.html
+slides/script.js
+SCRIPT.md
+FACILITATOR.md

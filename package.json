@@ -1,0 +1,13 @@
+{
+  "name": "agent-ready-web-santas-workshop",
+  "version": "1.0.0",
+  "description": "DevFest Ireland workshop: The Agent-Ready Web: architecting applications for WebMCP, Christmas edition.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

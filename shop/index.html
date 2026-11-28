@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en-IE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>North Pole Toy Shop · Dublin Branch</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- 🧝 The Elf Panel: shows every WebMCP tool on this page and lets you call
+       them. Uses real WebMCP in Chrome when enabled, otherwise simulates it.
+       It must load BEFORE webmcp.js. -->
+  <script src="elf-panel.js"></script>
+</head>
+<body>
+  <div class="snow" aria-hidden="true"></div>
+
+  <header class="hero">
+    <div class="hero-text">
+      <p class="eyebrow">☘️ Nollaig Shona! ☘️</p>
+      <h1>The North Pole Toy Shop</h1>
+      <p class="sub">Dublin Branch · Daidí na Nollag's official workshop</p>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section aria-labelledby="toys-heading">
+      <h2 id="toys-heading">🎁 Find a toy</h2>
+
+      <form id="search-form" class="search" role="search">
+        <label>Search <input name="query" type="search" placeholder="puffin, hurley, music…"></label>
+        <label>Max price (€) <input name="maxPrice" type="number" min="0" step="1"></label>
+        <label>Child's age <input name="age" type="number" min="0" max="18"></label>
+        <label>Category
+          <select name="category" id="filter-category"><option value="">Any</option></select>
+        </label>
+      </form>
+
+      <div id="toy-grid" class="grid"></div>
+    </section>
+
+    <aside id="sack" class="sack" aria-labelledby="sack-heading">
+      <h2 id="sack-heading">🎅 Santa's Sack <span id="sack-count" class="badge">0</span></h2>
+      <ul id="sack-items"></ul>
+      <p class="total">Total <strong id="sack-total">€0.00</strong></p>
+      <button id="checkout-btn" type="button" class="primary" disabled>🛷 Send to the sleigh</button>
+    </aside>
+  </main>
+
+  <section class="letter" aria-labelledby="letter-heading">
+    <h2 id="letter-heading">✉️ Write a Letter to Daidí na Nollag</h2>
+
+    <!-- ⭐ STEP 4: Turn this form into a WebMCP tool with HTML attributes only:
+         add  toolname="..."  and  tooldescription="..."  to the <form>,
+         and  toolparamdescription="..."  to any input that needs explaining.
+         Leave out toolautosubmit: a child should press "Send" themselves. -->
+    <form id="letter-form">
+      <label>Your name <input name="childName" required maxlength="40"></label>
+      <label>Your age <input name="age" type="number" min="1" max="17" required></label>
+      <label>Your county
+        <select name="county" required>
+          <option>Antrim</option><option>Armagh</option><option>Carlow</option><option>Cavan</option>
+          <option>Clare</option><option>Cork</option><option>Derry</option><option>Donegal</option>
+          <option>Down</option><option selected>Dublin</option><option>Fermanagh</option><option>Galway</option>
+          <option>Kerry</option><option>Kildare</option><option>Kilkenny</option><option>Laois</option>
+          <option>Leitrim</option><option>Limerick</option><option>Longford</option><option>Louth</option>
+          <option>Mayo</option><option>Meath</option><option>Monaghan</option><option>Offaly</option>
+          <option>Roscommon</option><option>Sligo</option><option>Tipperary</option><option>Tyrone</option>
+          <option>Waterford</option><option>Westmeath</option><option>Wexford</option><option>Wicklow</option>
+        </select>
+      </label>
+      <label class="wide">What would you love for Christmas?
+        <textarea name="wish" rows="3" required maxlength="300"></textarea>
+      </label>
+      <button type="submit" class="primary">Send up the chimney 🔥</button>
+    </form>
+    <p id="letter-reply" class="reply" aria-live="polite"></p>
+  </section>
+
+  <footer>Made with ❤️ and a lot of coffee for DevFest Ireland · <a href="../slides/">Workshop slides</a></footer>
+
+  <dialog id="confirm-dialog">
+    <form method="dialog">
+      <h3>🎅 Ho ho hold on!</h3>
+      <p></p>
+      <menu>
+        <button value="no">Not yet</button>
+        <button value="yes" class="primary" autofocus>Yes, load the sleigh</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <div id="toasts" aria-live="polite"></div>
+
+  <script type="module" src="loader.js"></script>
+</body>
+</html>
