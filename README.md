@@ -18,7 +18,6 @@ publishes named, described tools, and the browser hands them to the agent.
    git clone https://github.com/pattyneta/devfest-ireland-26.git
    cd devfest-ireland-26
    ```
-   No git? [Download the ZIP](https://github.com/pattyneta/devfest-ireland-26/archive/refs/heads/main.zip) and unzip it.
 1. **Turn on WebMCP in Chrome** (146 or newer; the newest Chrome Canary is best)
    - Open `chrome://flags/#enable-webmcp-testing` → **Enabled** → Relaunch
    - Optional: install the [Model Context Tool Inspector](https://chromewebstore.google.com/detail/model-context-tool-inspec/gbpdfapgefenggkahomfgkhfehlcenpd) extension
